@@ -1,0 +1,15 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  so:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ambil header AML
+        run: git clone --depth 1 https://github.com/RusJJ/AndroidModLoader aml && cp -r aml/mod jni/mod
+      - name: Compile
+        run: $ANDROID_NDK_HOME/ndk-build -j2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-so
+          path: libs/armeabi-v7a/libMarkerProbe.so

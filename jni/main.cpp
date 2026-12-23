@@ -1,20 +1,24 @@
-// Tahap 1: plugin PELACAK. Belum mengganti marker, hanya mencatat cara game menggambarnya.
+// Pelacak versi 2
 #include <mod/amlmod.h>
 #include <dlfcn.h>
 #include <stdio.h>
-#include <string.h>
 
-MYMOD(net.custom.markerprobe, MarkerProbe, 0.1, user)
+MYMOD(net.custom.markerprobe, MarkerProbe, 0.2, user)
 
-static const char* LOGFILE = "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/marker_log.txt";
 static bool inMarker = false;
 static int lines = 0;
 
-static void Log(const char* s) {
-    if (lines++ > 200) return;
-    FILE* f = fopen(LOGFILE, "a");
+static void Write(const char* path, const char* s) {
+    FILE* f = fopen(path, "a");
     if (f) { fprintf(f, "%s\n", s); fclose(f); }
 }
+static void Log(const char* s) {
+    if (lines++ > 200) return;
+    Write("/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/marker_log.txt", s);
+    Write("/storage/emulated/0/Android/data/com.rockstargames.gtasa/marker_log.txt", s);
+}
+
+__attribute__((constructor)) static void Opened() { Log("v2: file .so dibuka"); }
 
 DECL_HOOKv(WeaponEffectsRender) {
     inMarker = true;
@@ -27,7 +31,6 @@ DECL_HOOK(int, Im2DRender, int type, void* verts, int num) {
         char buf[600];
         int n = snprintf(buf, sizeof(buf), "type=%d num=%d data=", type, num);
         const unsigned int* w = (const unsigned int*)verts;
-        // Semua verteks minimal 24 byte, jadi num*6 word aman dibaca
         for (int i = 0; i < num * 6 && n < 580; ++i)
             n += snprintf(buf + n, sizeof(buf) - n, "%08x ", w[i]);
         Log(buf);
@@ -36,6 +39,7 @@ DECL_HOOK(int, Im2DRender, int type, void* verts, int num) {
 }
 
 ON_MOD_LOAD() {
+    Log("v2: OnModLoad jalan");
     void* h = dlopen("libGTASA.so", RTLD_LAZY);
     if (!h) { Log("libGTASA tidak ditemukan"); return; }
 
